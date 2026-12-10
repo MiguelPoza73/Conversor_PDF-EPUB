@@ -1,40 +1,28 @@
-# Conversor de archivos
+# Conversor PDF a EPUB
 
-Aplicación de escritorio en Python para convertir **PDF a EPUB** y **EPUB a PDF**. Interfaz sencilla en español, sin servidor, cuentas ni servicios externos. Los archivos se procesan en tu ordenador.
+Programa de escritorio para Windows que convierte libros en **PDF** a **EPUB** para leerlos con comodidad en un Kindle (o cualquier lector). Funciona sin conexión: los archivos no salen de tu ordenador.
 
-## Descargar y ejecutar en Windows
+## Descargar y usar
 
-**Solo necesitas descargar el ejecutable desde [Releases](https://github.com/MiguelPoza73/conversor-de-archivos/releases). No necesitas descargar ni instalar Python, VS Code ni ninguna dependencia.**
+1. En **[Releases](https://github.com/MiguelPoza73/Conversor_PDF-EPUB/releases)**, descarga **`ConversorPDFaEPUB.exe`** (no necesitas Python ni instalar nada).
+2. Ábrelo con doble clic y pulsa **Elegir PDF…**.
+3. Revisa el **título** y el **autor** que propone (es lo que verás en la biblioteca del Kindle).
+4. Pulsa **Convertir a EPUB** y elige dónde guardarlo.
+5. Envía el `.epub` al Kindle con [Send to Kindle](https://www.amazon.com/sendtokindle) (web, app o correo).
 
-1. Entra en **Releases** y abre la versión más reciente.
-2. En **Assets**, descarga **`ConversorDeArchivos.exe`**. No necesitas los archivos `Source code`.
-3. Guarda el `.exe` donde prefieras y ábrelo con doble clic. No requiere instalación.
+## Qué hace la conversión
 
-El primer arranque puede tardar unos segundos. Para actualizarlo, cierra el programa y sustituye tu copia por el `.exe` de la nueva Release; no se actualiza automáticamente.
+- **Índice por capítulos**: usa los marcadores del PDF si los tiene; si no, detecta los títulos (`CAPÍTULO IV`, `III. La posada`, `1. El señor Holmes`, títulos en negrita o letra grande…).
+- **Párrafos continuos**: une las líneas en párrafos aunque crucen de página, sin cortes por cada página del PDF.
+- **Sin guiones de corte**: `Morti-` + `mer` → `Mortimer`, comprobando el vocabulario del propio libro para respetar compuestos como `pipa-hacha`.
+- **Limpieza**: quita números de página, cabeceras y pies repetidos, la página de «Índice» impresa y las ligaduras tipográficas (`ﬁ` → `fi`).
+- **Idioma correcto** (español, inglés, francés…): el Kindle lo usa para el diccionario y para partir palabras.
+- **Portada**: la primera página del PDF.
+- **Números de página del PDF** (page-list), para lectores que los muestran.
 
-## Manual de uso
+Limitaciones: solo texto (no copia imágenes interiores ni tablas); no hace OCR, así que los PDF escaneados no tienen texto que extraer; no admite PDF con contraseña ni DRM. Los documentos a varias columnas pueden salir desordenados.
 
-1. Pulsa **Seleccionar archivo** y abre un PDF o EPUB.
-2. Pulsa **Convertir y guardar**. El formato de salida se elige automáticamente: PDF → EPUB o EPUB → PDF.
-3. Elige el nombre y la carpeta de destino. El diálogo solicita confirmación si el archivo ya existe.
-4. Espera al mensaje de finalización. La ventana sigue respondiendo durante la conversión.
-
-El original se conserva. Si la conversión falla, se muestra el error y no se publica un archivo incompleto ni se reemplaza el destino existente.
-
-### Leer el EPUB en Kindle
-
-Envía el EPUB mediante [Send to Kindle](https://www.amazon.com/sendtokindle), en un dispositivo compatible con ese servicio. La aplicación solo genera el archivo; no lo envía automáticamente. Un EPUB no está pensado para copiarlo directamente por USB a un Kindle.
-
-## Desarrollo (opcional)
-
-Esta sección es solo para modificar el código o generar tu propio ejecutable. **Para usar el programa basta con descargar el `.exe` desde Releases.**
-
-### Preparar el proyecto en VS Code
-
-1. Instala Python 3.13 desde https://www.python.org/downloads/ con Tcl/Tk y la opción de añadir Python al PATH.
-2. Instala Visual Studio Code y la extensión **Python** de Microsoft.
-3. Abre esta carpeta (`Conversor_PDF-EPUB`) en VS Code.
-4. En **Terminal → Nueva terminal**, usando PowerShell, ejecuta:
+## Desarrollo
 
 ```powershell
 python -m venv .venv
@@ -42,42 +30,17 @@ python -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-No necesitas activar el entorno ni cambiar la política de ejecución de PowerShell. Si Windows no reconoce `python`, prueba `py -3.13` en el primer comando.
-
-En VS Code, pulsa `Ctrl+Shift+P`, elige **Python: Select Interpreter** y selecciona `.venv\Scripts\python.exe`.
-
-### Crear y distribuir el ejecutable de Windows
-
-Desde la carpeta del proyecto, con el entorno preparado:
+Generar el ejecutable (`dist\ConversorPDFaEPUB.exe`, con icono):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install "pyinstaller>=6.16,<7"
-.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --name ConversorDeArchivos app.py
+powershell -ExecutionPolicy Bypass -File compilar.ps1
 ```
 
-El resultado será **`dist\ConversorDeArchivos.exe`**. Puedes copiar ese único archivo a otro equipo Windows de arquitectura compatible; el destinatario no necesita Python. El primer arranque puede tardar mientras se extraen las dependencias temporales. El ejecutable se genera en Windows; no es un JAR.
+Archivos:
 
-Para publicarlo en GitHub, sube el código y este README al repositorio. Adjunta el `.exe` a una **Release**; no subas `.venv`, `build` ni `dist` al código fuente. Si el repositorio contiene varios proyectos, este manual se muestra al abrir la carpeta del conversor; en un repositorio dedicado aparecerá en su portada.
+- `conversor.py`: toda la conversión (extracción de líneas, limpieza, párrafos, capítulos y escritura del EPUB).
+- `app.py`: la ventana (Tkinter).
+- `icono.ico`: icono del programa; `herramientas/crear_icono.py` lo regenera (requiere Pillow).
+- `compilar.ps1`: crea el `.exe` con PyInstaller.
 
-## Alcance de esta primera versión
-
-- **PDF → EPUB:** extrae bloques de texto, une sus líneas y crea una sección por página. El lector puede adaptar el tamaño de letra. No conserva imágenes, tablas, fuentes ni la maquetación original; pueden aparecer encabezados repetidos o un orden de lectura imperfecto en documentos con columnas.
-- No incluye OCR. Omite las imágenes y las páginas sin texto extraíble (escaneadas o en blanco) y continúa con el resto. Al terminar muestra cuántas páginas se convirtieron y cuántas se omitieron. En páginas mixtas conserva solo el texto extraíble. Si todo el PDF carece de texto extraíble, muestra un error y no genera un EPUB vacío.
-- **EPUB → PDF:** pagina el libro aproximadamente en A5, con letra base de 12 puntos. El resultado depende del contenido y CSS que soporte el motor; no garantiza reproducir toda la presentación del EPUB.
-- No admite PDF con contraseña ni libros con DRM. No elimina protecciones.
-- Sin procesamiento por lotes, edición ni pruebas unitarias en esta versión.
-
-## Cómo seguir el código
-
-Todo está en **`app.py`**, en este orden:
-
-1. `pdf_a_epub`: extracción de texto y creación del libro.
-2. `epub_a_pdf`: maquetación y exportación a PDF.
-3. `convertir`: escritura temporal y guardado del resultado.
-4. `Aplicacion`: selección, guardado y mensajes de la interfaz Tkinter.
-
-`requirements.txt` contiene las dos dependencias de conversión. Tkinter viene con la instalación estándar de Python para Windows. PyInstaller solo se necesita para generar el ejecutable.
-
-Documentación: [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/document.html), [EbookLib](https://docs.sourcefabric.org/projects/ebooklib/en/latest/tutorial.html) y [PyInstaller](https://pyinstaller.org/en/stable/usage.html).
-
-Antes de distribuir una versión, revisa las licencias de las dependencias: [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html#license-and-copyright) y [EbookLib](https://github.com/aerkalov/ebooklib#license).
+Dependencia: [PyMuPDF](https://pymupdf.readthedocs.io/) (licencia AGPL/comercial; revísala antes de distribuir).
